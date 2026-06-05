@@ -1,0 +1,224 @@
+{% extends 'layout.html' %}
+{% block title %}Technician Dashboard{% endblock %}
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner tech-banner">
+  <div class="welcome-text">
+    <h2>Ready for duty, {{ session.get('full_name') or session.get('username') }}? 🛠️</h2>
+    <p>Manage assigned complaints, coordinate with students via comments, update ticket progress, and resolve issues within designated SLA limits.</p>
+  </div>
+  <div class="welcome-img-container">
+    <img src="/static/image/tech_hero.png" alt="Technician Hero">
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(99,102,241,.15)"><i class="fa-solid fa-list" style="color:var(--accent)"></i></div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Assigned</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(245,158,11,.12)"><i class="fa-solid fa-clock" style="color:#f59e0b"></i></div>
+    <div class="stat-value" style="color:#f59e0b">{{ stats.pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(59,130,246,.12)"><i class="fa-solid fa-gear fa-spin" style="color:#3b82f6"></i></div>
+    <div class="stat-value" style="color:#3b82f6">{{ stats.progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(16,185,129,.12)"><i class="fa-solid fa-circle-check" style="color:#10b981"></i></div>
+    <div class="stat-value" style="color:#10b981">{{ stats.resolved }}</div>
+    <div class="stat-label">Resolved</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent)"></i>
+    <h5>Assigned Complaints</h5>
+    <div style="margin-left:auto;display:flex;gap:.6rem;align-items:center">
+      <form method="GET" style="display:flex;gap:.5rem">
+        <div class="search-bar" style="width:200px">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" name="q" value="{{ q }}" placeholder="Search..." style="height:36px;font-size:.82rem">
+        </div>
+        <select name="status" style="width:150px;height:36px;font-size:.82rem">
+          <option value="">All Status</option>
+          <option {% if status_filter=='Pending' %}selected{% endif %}>Pending</option>
+          <option {% if status_filter=='In Progress' %}selected{% endif %}>In Progress</option>
+          <option {% if status_filter=='Solved' %}selected{% endif %}>Solved</option>
+          <option {% if status_filter=='Resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+        <button type="submit" class="btn btn-ghost btn-sm"><i class="fa-solid fa-filter"></i></button>
+        {% if q or status_filter %}<a href="{{ url_for('technician_dashboard') }}" class="btn btn-ghost btn-sm">✕</a>{% endif %}
+      </form>
+    </div>
+  </div>
+  <div class="table-wrap">
+    {% if complaints %}
+    <table>
+      <thead><tr>
+        <th>#</th><th>Student</th><th>Category</th><th>Location</th>
+        <th>Priority</th><th>Status</th><th>SLA Status</th><th>Date</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for c in complaints %}
+      <tr>
+        <td><span style="color:var(--muted)">#{{ c['id'] }}</span></td>
+        <td><i class="fa-solid fa-graduation-cap text-xs" style="color:var(--accent)"></i> {{ c['student_username'] }}</td>
+        <td><span style="font-weight:500">{{ c['category'] }}</span></td>
+        <td class="text-muted text-sm">{{ c['location'] or '—' }}</td>
+        <td>
+          <span class="p-badge p-{{ c['priority']|lower }}">
+            {{ '🔴' if c['priority']=='Critical' else ('🟡' if c['priority']=='High' else ('🔵' if c['priority']=='Medium' else '🟢')) }}
+            {{ c['priority'] }}
+          </span>
+        </td>
+        <td><span class="s-badge s-{{ c['status']|lower|replace(' ','-') }}">{{ c['status'] }}</span></td>
+        <td>
+          <span class="sla-badge sla-{{ c['sla_status'] }}" title="SLA Limit: {{ c['sla_hours'] }}h">
+            {% if c['sla_status'] == 'breached' or c['sla_status'] == 'resolved_breached' %}
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            {% elif c['sla_status'] == 'active' %}
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            {% elif c['sla_status'] == 'resolved_within' %}
+              <i class="fa-solid fa-circle-check"></i>
+            {% endif %}
+            {{ c['sla_display'] }}
+          </span>
+        </td>
+        <td class="text-xs text-muted">{{ c['created_at'][:10] }}</td>
+        <td style="display:flex;gap:.4rem">
+          <button class="btn btn-ghost btn-sm" onclick="viewDetail({{ c['id'] }})">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openUpdateModal({{ c['id'] }}, '{{ c['status'] }}')">
+            <i class="fa-solid fa-pen"></i> Update
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:3rem;text-align:center;color:var(--muted)">
+      <i class="fa-solid fa-inbox" style="font-size:3rem;opacity:.2;display:block;margin-bottom:.8rem"></i>
+      No complaints assigned to you yet
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-pen-to-square" style="color:var(--accent)"></i> Update Status</h5>
+      <button class="modal-close" onclick="closeModal('updateModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('update_status') }}">
+        <input type="hidden" name="complaint_id" id="updateComplaintId">
+        <div class="form-group">
+          <label>New Status</label>
+          <select name="status" id="updateStatus">
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Solved</option>
+            <option>Resolved</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-file-lines" style="color:var(--accent)"></i> Complaint Details</h5>
+      <button class="modal-close" onclick="closeModal('detailModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="detailContent">Loading...</div>
+    <div style="padding:0 1.5rem 1.5rem">
+      <div style="font-weight:600;margin-bottom:.7rem;font-size:.9rem">
+        <i class="fa-solid fa-comments" style="color:var(--accent)"></i> Comments
+      </div>
+      <div id="commentsList" style="margin-bottom:.8rem;max-height:200px;overflow-y:auto"></div>
+      <div style="display:flex;gap:.5rem">
+        <input type="text" id="commentInput" placeholder="Add a comment...">
+        <button class="btn btn-primary btn-sm" onclick="postComment()">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function openUpdateModal(id, status){
+  document.getElementById('updateComplaintId').value = id;
+  document.getElementById('updateStatus').value = status;
+  openModal('updateModal');
+}
+let currentCid=null;
+function viewDetail(id){
+  currentCid=id;
+  document.getElementById('detailContent').innerHTML='<div style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+  openModal('detailModal');
+  fetch('/complaint/'+id).then(r=>r.json()).then(d=>{
+    const attach = d.attachment ? `<a href="/static/uploads/${d.attachment}" target="_blank" style="color:var(--accent)">${d.attachment}</a>` : 'None';
+    let feedbackHTML = '';
+    if (d.rating) {
+      let starsHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        starsHTML += `<i class="fa-solid fa-star" style="color:${i <= d.rating ? '#f59e0b' : 'var(--muted)'};margin-right:2px"></i>`;
+      }
+      feedbackHTML = `
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px;margin-bottom:.7rem">
+          <div class="text-xs text-muted mb-1">STUDENT FEEDBACK & RATING</div>
+          <div>${starsHTML}</div>
+          <div style="font-style:italic;margin-top:.3rem;color:var(--text)">"${d.feedback || 'No comments left.'}"</div>
+        </div>
+      `;
+    }
+    document.getElementById('detailContent').innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1rem">
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">CATEGORY</div>${d.category}</div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">PRIORITY</div><span class="p-badge p-${d.priority.toLowerCase()}">${d.priority}</span></div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">LOCATION</div>${d.location||'N/A'}</div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">STATUS</div><span class="s-badge s-${d.status.toLowerCase().replace(' ','-')}">${d.status}</span></div>
+      </div>
+      <div style="background:var(--bg3);padding:.8rem;border-radius:8px;margin-bottom:.7rem">
+        <div class="text-xs text-muted mb-1">DESCRIPTION</div><div style="white-space:pre-wrap">${d.description||'N/A'}</div>
+      </div>
+      ${feedbackHTML}
+      <div style="font-size:.8rem;color:var(--muted)"><strong>Attachment:</strong> ${attach} &nbsp; <strong>Submitted:</strong> ${d.created_at.substring(0,10)}</div>`;
+    loadComments(id);
+  });
+}
+function loadComments(id){
+  fetch('/complaint/'+id+'/comments').then(r=>r.json()).then(data=>{
+    const el=document.getElementById('commentsList');
+    el.innerHTML=data.length? data.map(c=>`<div class="comment"><div class="comment-meta"><span class="font-bold">${c.username}</span><span class="comment-role">${c.role}</span><span>${c.created_at.substring(0,16)}</span></div><div>${c.message}</div></div>`).join('') : '<p class="text-xs text-muted">No comments yet.</p>';
+    el.scrollTop=el.scrollHeight;
+  });
+}
+function postComment(){
+  const inp=document.getElementById('commentInput');
+  const msg=inp.value.trim();
+  if(!msg||!currentCid) return;
+  fetch('/complaint/'+currentCid+'/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})})
+    .then(r=>r.json()).then(d=>{if(d.ok){inp.value='';loadComments(currentCid);}});
+}
+document.getElementById('commentInput').addEventListener('keydown',e=>{if(e.key==='Enter')postComment()});
+</script>
+{% endblock %}

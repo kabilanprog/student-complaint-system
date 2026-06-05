@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<style>
+  .reg-wrap{
+    min-height:calc(100vh - 80px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:2rem 0;
+    background: url('/static/image/login_background.png') no-repeat center center/cover;
+    position: relative;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+  }
+  .reg-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 0;
+  }
+  .reg-card{
+    width:100%;
+    max-width:520px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius:24px;
+    padding:2.5rem;
+    backdrop-filter:blur(25px);
+    box-shadow:0 24px 80px rgba(0,0,0,0.6);
+    z-index:1;
+  }
+  .reg-header{text-align:center;margin-bottom:2rem}
+  .reg-header .icon-wrap{width:60px;height:60px;border-radius:16px;
+    background:linear-gradient(135deg,#10b981,#059669);
+    display:flex;align-items:center;justify-content:center;margin:0 auto .8rem;font-size:1.5rem;color:#fff;
+    box-shadow:0 8px 24px rgba(16,185,129,.3)}
+  .reg-header h1{font-size:1.4rem;font-weight:800;margin-bottom:.3rem}
+  .reg-header p{color:var(--muted);font-size:.85rem}
+  .login-link{text-align:center;margin-top:1.2rem;font-size:.85rem;color:var(--muted)}
+  .login-link a{color:var(--accent);font-weight:600;text-decoration:none}
+</style>
+<div class="reg-wrap">
+  <div class="reg-card">
+    <div class="reg-header">
+      <div class="icon-wrap"><i class="fa-solid fa-graduation-cap"></i></div>
+      <h1>Student Registration</h1>
+      <p>Create your account to submit complaints</p>
+    </div>
+    <form method="POST" action="{{ url_for('register') }}">
+      <div class="grid-2">
+        <div class="form-group">
+          <label><i class="fa-solid fa-id-card text-sm" style="color:var(--accent)"></i> Registration No. *</label>
+          <input type="text" name="regno" required placeholder="e.g. 2023CS001">
+        </div>
+        <div class="form-group">
+          <label><i class="fa-solid fa-user text-sm" style="color:var(--accent)"></i> Full Name</label>
+          <input type="text" name="fullname" placeholder="Your full name">
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-envelope text-sm" style="color:var(--accent)"></i> Email Address</label>
+        <input type="email" name="email" placeholder="student@college.edu">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-building text-sm" style="color:var(--accent)"></i> Department</label>
+        <select name="department">
+          <option value="">Select Department</option>
+          <option>Computer Science</option>
+          <option>Electrical Engineering</option>
+          <option>Mechanical Engineering</option>
+          <option>Civil Engineering</option>
+          <option>Business Administration</option>
+          <option>Arts & Sciences</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock text-sm" style="color:var(--accent)"></i> Password *</label>
+        <input type="password" name="password" required placeholder="Create a strong password">
+      </div>
+      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:.8rem">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+    <div class="login-link">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></div>
+  </div>
+</div>
+{% endblock %}

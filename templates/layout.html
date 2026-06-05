@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CMS{% endblock %} – Complaint Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f172a; --bg2: #1e293b; --bg3: #334155;
+      --card: rgba(30,41,59,0.85); --border: rgba(148,163,184,0.15);
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #6366f1;
+      --accent2: #8b5cf6; --success: #10b981; --warning: #f59e0b;
+      --danger: #ef4444; --info: #3b82f6; --critical: #dc2626;
+      --radius: 14px; --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    [data-theme="light"] {
+      --bg:#f8fafc; --bg2:#ffffff; --bg3:#e2e8f0;
+      --card:rgba(255,255,255,0.9); --border:rgba(100,116,139,0.2);
+      --text:#0f172a; --muted:#64748b; --shadow:0 4px 20px rgba(0,0,0,0.1);
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+    body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+      background:radial-gradient(ellipse at 20% 20%,rgba(99,102,241,.08) 0%,transparent 50%),
+                 radial-gradient(ellipse at 80% 80%,rgba(139,92,246,.06) 0%,transparent 50%);
+      pointer-events:none;z-index:0}
+    /* NAV */
+    nav{position:sticky;top:0;z-index:100;background:rgba(15,23,42,.85);backdrop-filter:blur(20px);
+        border-bottom:1px solid var(--border);padding:.9rem 1.5rem;display:flex;align-items:center;gap:1rem}
+    .nav-brand{font-size:1.1rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));
+               -webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+    .nav-brand i{-webkit-text-fill-color:var(--accent);margin-right:.4rem}
+    .nav-right{margin-left:auto;display:flex;align-items:center;gap:.8rem}
+    .nav-user{font-size:.85rem;color:var(--muted)}
+    .nav-user span{color:var(--text);font-weight:600}
+    .badge-role{font-size:.7rem;padding:.2rem .5rem;border-radius:20px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+    .badge-admin{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+    .badge-technician{background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3)}
+    .badge-student{background:rgba(99,102,241,.15);color:#6366f1;border:1px solid rgba(99,102,241,.3)}
+    .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:8px;
+         border:none;cursor:pointer;font-size:.85rem;font-weight:500;text-decoration:none;transition:all .2s}
+    .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+    .btn-ghost:hover{background:var(--bg3);color:var(--text)}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+    .btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+    .btn-danger{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+    .btn-danger:hover{background:#ef4444;color:#fff}
+    .btn-sm{padding:.35rem .7rem;font-size:.78rem}
+    /* THEME TOGGLE */
+    .theme-toggle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+                  background:var(--bg3);border:1px solid var(--border);cursor:pointer;color:var(--muted);transition:all .2s}
+    .theme-toggle:hover{color:var(--accent);border-color:var(--accent)}
+    /* ALERTS */
+    .alerts{position:fixed;top:5rem;right:1rem;z-index:999;display:flex;flex-direction:column;gap:.5rem;max-width:360px}
+    .alert{padding:.8rem 1.2rem;border-radius:10px;font-size:.87rem;display:flex;align-items:center;gap:.6rem;
+           backdrop-filter:blur(10px);animation:slideIn .3s ease;box-shadow:var(--shadow)}
+    @keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+    .alert-success{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#10b981}
+    .alert-danger{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#ef4444}
+    .alert-warning{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);color:#f59e0b}
+    .alert-info{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#3b82f6}
+    .alert-close{margin-left:auto;cursor:pointer;opacity:.7}
+    /* CONTAINER */
+    .container{max-width:1400px;margin:0 auto;padding:1.5rem;position:relative;z-index:1}
+    /* CARDS */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+          backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+    .card-header{padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.7rem}
+    .card-header h5{font-size:1rem;font-weight:600;margin:0}
+    .card-body{padding:1.5rem}
+    /* STAT CARDS */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+               padding:1.2rem;display:flex;flex-direction:column;gap:.4rem;backdrop-filter:blur(12px);
+               transition:transform .2s,box-shadow .2s}
+    .stat-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+    .stat-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+    .stat-value{font-size:2rem;font-weight:800;line-height:1}
+    .stat-label{font-size:.78rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+    /* TABLES */
+    .table-wrap{overflow-x:auto;border-radius:var(--radius)}
+    table{width:100%;border-collapse:collapse}
+    thead th{background:rgba(99,102,241,.08);color:var(--muted);font-size:.75rem;font-weight:600;
+             text-transform:uppercase;letter-spacing:.06em;padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+    tbody tr:hover{background:rgba(99,102,241,.05)}
+    td{padding:.8rem 1rem;font-size:.875rem;vertical-align:middle}
+    /* PRIORITY BADGES */
+    .p-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+    .p-low{background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.25)}
+    .p-medium{background:rgba(59,130,246,.12);color:#3b82f6;border:1px solid rgba(59,130,246,.25)}
+    .p-high{background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .p-critical{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3);animation:pulse 2s infinite}
+    /* SLA BADGES */
+    .sla-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.2rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .sla-active{background:rgba(99,102,241,.12);color:#8b5cf6;border:1px solid rgba(99,102,241,.25)}
+    .sla-breached{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.25);animation:pulse 2.5s infinite}
+    .sla-met{background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.25)}
+    .sla-normal{background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.25)}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 4px rgba(239,68,68,0)}}
+    /* STATUS BADGES */
+    .s-badge{display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.72rem;font-weight:600}
+    .s-pending{background:rgba(245,158,11,.12);color:#f59e0b}
+    .s-progress{background:rgba(59,130,246,.12);color:#3b82f6}
+    .s-solved,.s-resolved{background:rgba(16,185,129,.12);color:#10b981}
+    /* FORMS */
+    .form-group{margin-bottom:1rem}
+    label{display:block;font-size:.82rem;font-weight:500;color:var(--muted);margin-bottom:.4rem}
+    input,select,textarea{width:100%;padding:.65rem 1rem;background:var(--bg3);border:1px solid var(--border);
+                           border-radius:8px;color:var(--text);font-family:inherit;font-size:.9rem;transition:border .2s}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+    select option{background:var(--bg2)}
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;
+                   align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+    .modal-overlay.open{display:flex}
+    .modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;
+               width:90%;max-width:680px;max-height:85vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.5);
+               animation:modalIn .25s ease}
+    @keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+    .modal-header{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .modal-body{padding:1.5rem}
+    .modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.2rem;transition:color .2s}
+    .modal-close:hover{color:var(--danger)}
+    /* TABS */
+    .tabs{display:flex;gap:.25rem;border-bottom:2px solid var(--border);margin-bottom:1.5rem}
+    .tab{padding:.6rem 1.1rem;font-size:.85rem;font-weight:500;cursor:pointer;border-radius:8px 8px 0 0;
+         color:var(--muted);transition:all .2s;border:none;background:none}
+    .tab.active,.tab:hover{color:var(--accent)}
+    .tab.active{border-bottom:2px solid var(--accent);margin-bottom:-2px}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block}
+    /* SEARCH BAR */
+    .search-bar{position:relative}
+    .search-bar input{padding-left:2.5rem}
+    .search-bar i{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem}
+    /* COMMENTS */
+    .comment{padding:.8rem 1rem;border-radius:10px;background:var(--bg3);margin-bottom:.6rem}
+    .comment-meta{font-size:.75rem;color:var(--muted);margin-bottom:.3rem;display:flex;gap:.5rem;align-items:center}
+    .comment-role{font-size:.65rem;padding:.1rem .4rem;border-radius:20px;background:rgba(99,102,241,.15);color:var(--accent)}
+    /* NOTIFICATION DOT */
+    .notif-dot{width:8px;height:8px;border-radius:50%;background:#ef4444;display:inline-block;animation:pulse 1.5s infinite}
+    /* CHARTS */
+    .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem}
+    .chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+                padding:1.2rem;backdrop-filter:blur(12px)}
+    .chart-title{font-size:.85rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem}
+    /* UTILS */
+    .flex{display:flex}.items-center{align-items:center}.gap-2{gap:.5rem}.gap-3{gap:.75rem}
+    .mt-1{margin-top:.25rem}.mb-3{margin-bottom:.75rem}.ml-auto{margin-left:auto}
+    .text-muted{color:var(--muted)}.text-sm{font-size:.82rem}.text-xs{font-size:.72rem}
+    .font-bold{font-weight:700}.w-full{width:100%}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    @media(max-width:768px){.grid-2{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,1fr)}}
+
+    /* WELCOME BANNER */
+    .welcome-banner {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.12) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem 2.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+    .welcome-banner::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .welcome-text {
+      z-index: 1;
+      max-width: 65%;
+    }
+    .welcome-text h2 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #ffffff 30%, var(--muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    [data-theme="light"] .welcome-text h2 {
+      background: linear-gradient(135deg, var(--text) 30%, var(--muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .welcome-text p {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .welcome-img-container {
+      flex-shrink: 0;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      animation: float 4s ease-in-out infinite;
+    }
+    .welcome-img-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    
+    /* Alternate colors for tech and admin welcome banners */
+    .welcome-banner.tech-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(217, 119, 6, 0.08) 100%);
+    }
+    .welcome-banner.tech-banner::after {
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.15) 0%, transparent 70%);
+    }
+    .welcome-banner.admin-banner {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(139, 92, 246, 0.08) 100%);
+    }
+    .welcome-banner.admin-banner::after {
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @media(max-width: 768px) {
+      .welcome-banner {
+        flex-direction: column;
+        text-align: center;
+        padding: 1.5rem;
+      }
+      .welcome-text {
+        max-width: 100%;
+      }
+      .welcome-img-container {
+        width: 120px;
+        height: 120px;
+        margin-top: 1rem;
+      }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <i class="fa-solid fa-shield-halved" style="color:var(--accent);font-size:1.3rem"></i>
+    <span class="nav-brand">Complaint Management System</span>
+    <div class="nav-right">
+      {% if session.get('username') %}
+        <div class="nav-user" onclick="openProfileModal()" style="cursor:pointer;display:flex;align-items:center;gap:.5rem;border:1px solid var(--border);padding:.35rem .7rem;border-radius:20px;background:rgba(99,102,241,0.03);transition:all 0.2s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" title="View & Edit Profile">
+          <i class="fa-solid fa-user-gear" style="color:var(--accent);font-size:0.9rem"></i>
+          <span>{{ session.get('full_name') or session.get('username') }}</span>
+          <span class="badge-role badge-{{ session.get('role') }}">{{ session.get('role') }}</span>
+        </div>
+        <div id="notifBell" onclick="toggleNotifPanel()" style="cursor:pointer;position:relative">
+          <i class="fa-solid fa-bell" style="color:var(--muted);font-size:1rem"></i>
+          <span id="notifCount" style="display:none;position:absolute;top:-6px;right:-6px;background:#ef4444;
+            color:#fff;font-size:.6rem;padding:.1rem .3rem;border-radius:10px;font-weight:700">0</span>
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+          <i class="fa-solid fa-moon" id="themeIcon"></i>
+        </button>
+        <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </a>
+      {% else %}
+        <button class="theme-toggle" onclick="toggleTheme()"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+        <a href="{{ url_for('login') }}" class="btn btn-primary btn-sm">Login</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- notification panel -->
+  <div id="notifPanel" style="display:none;position:fixed;top:4rem;right:1rem;z-index:150;width:340px;
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+    max-height:400px;overflow-y:auto">
+    <div style="padding:.8rem 1rem;border-bottom:1px solid var(--border);font-weight:600;font-size:.9rem">
+      <i class="fa-solid fa-bell" style="color:var(--accent)"></i> Notifications
+    </div>
+    <div id="notifList" style="padding:.5rem"></div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-box" style="max-width: 480px;">
+      <div class="modal-header">
+        <h5><i class="fa-solid fa-user-gear" style="color:var(--accent)"></i> My Profile Settings</h5>
+        <button class="modal-close" onclick="closeModal('profileModal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="alerts" id="profileAlertsContainer" style="position: static; max-width: 100%; margin-bottom: 1rem; display: none;">
+          <div class="alert alert-danger" id="profileAlert" style="box-shadow: none; animation: none;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="profileAlertText">Error message</span>
+          </div>
+        </div>
+        <form id="profileForm" onsubmit="submitProfileForm(event)">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" value="{{ session.get('username') }}" disabled style="opacity: 0.6; cursor: not-allowed;">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <input type="text" value="{{ session.get('role')|capitalize }}" disabled style="opacity: 0.6; cursor: not-allowed;">
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="profFullName" name="full_name" value="{{ user_info['full_name'] or '' if user_info else '' }}" placeholder="Enter full name">
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="profEmail" name="email" value="{{ user_info['email'] or '' if user_info else '' }}" placeholder="Enter email">
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="text" id="profPhone" name="phone" value="{{ user_info['phone'] or '' if user_info else '' }}" placeholder="Enter phone number">
+          </div>
+          <div class="form-group">
+            <label>Department</label>
+            <input type="text" id="profDept" name="department" value="{{ user_info['department'] or '' if user_info else '' }}" placeholder="Enter department">
+          </div>
+          
+          <div style="border-top: 1px solid var(--border); margin: 1.5rem 0; padding-top: 1rem;">
+            <h6 style="font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">Change Password (Optional)</h6>
+            <div class="form-group">
+              <label>Current Password</label>
+              <input type="password" id="profCurrPwd" placeholder="Required only to change password">
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="profNewPwd" placeholder="New password">
+              </div>
+              <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" id="profConfirmPwd" placeholder="Confirm password">
+              </div>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn btn-primary w-full" style="justify-content:center">
+            <i class="fa-solid fa-user-check"></i> Save Profile Details
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="alerts" id="alertsContainer">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat,msg in messages %}
+        <div class="alert alert-{{ cat }}" id="alert_{{ loop.index }}">
+          <i class="fa-solid {% if cat=='success' %}fa-circle-check{% elif cat=='danger' %}fa-triangle-exclamation{% elif cat=='warning' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+          {{ msg }}
+          <span class="alert-close" onclick="this.parentElement.remove()">✕</span>
+        </div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+  </div>
+
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    // Auto-dismiss alerts
+    setTimeout(()=>{document.querySelectorAll('.alert').forEach(a=>a.remove())}, 5000);
+
+    // Theme toggle
+    function toggleTheme(){
+      const h=document.documentElement;
+      const isDark=h.getAttribute('data-theme')==='dark';
+      h.setAttribute('data-theme',isDark?'light':'dark');
+      document.getElementById('themeIcon').className=isDark?'fa-solid fa-sun':'fa-solid fa-moon';
+      localStorage.setItem('theme',isDark?'light':'dark');
+    }
+    (function(){
+      const t=localStorage.getItem('theme')||'dark';
+      document.documentElement.setAttribute('data-theme',t);
+      const el=document.getElementById('themeIcon');
+      if(el) el.className=t==='light'?'fa-solid fa-sun':'fa-solid fa-moon';
+    })();
+
+    // Tabs
+    function switchTab(group,idx){
+      document.querySelectorAll(`[data-tabgroup="${group}"]`).forEach((t,i)=>{
+        t.classList.toggle('active',i===idx);
+      });
+      document.querySelectorAll(`[data-tabpanel="${group}"]`).forEach((p,i)=>{
+        p.classList.toggle('active',i===idx);
+      });
+    }
+
+    // Modal
+    function openModal(id){document.getElementById(id).classList.add('open')}
+    function closeModal(id){document.getElementById(id).classList.remove('open')}
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'))});
+
+    // Notifications
+    function toggleNotifPanel(){
+      const p=document.getElementById('notifPanel');
+      p.style.display=p.style.display==='none'?'block':'none';
+      if(p.style.display==='block') loadNotifications();
+    }
+    function loadNotifications(){
+      fetch('/api/notifications').then(r=>r.json()).then(data=>{
+        const list=document.getElementById('notifList');
+        const cnt=document.getElementById('notifCount');
+        if(data.length===0){
+          list.innerHTML='<p style="padding:.5rem 1rem;color:var(--muted);font-size:.85rem">No new notifications</p>';
+          cnt.style.display='none'; return;
+        }
+        cnt.textContent=data.length; cnt.style.display='block';
+        list.innerHTML=data.map(n=>`
+          <div style="padding:.6rem .8rem;border-bottom:1px solid var(--border);font-size:.82rem">
+            <div>${n.message}</div>
+            <div class="text-xs text-muted mt-1">${n.created_at}</div>
+          </div>`).join('');
+      }).catch(()=>{});
+    }
+    if(document.getElementById('notifBell')) loadNotifications();
+    document.addEventListener('click',e=>{
+      if(!e.target.closest('#notifBell')&&!e.target.closest('#notifPanel'))
+        document.getElementById('notifPanel').style.display='none';
+    });
+
+    // Profile Modal Actions
+    function openProfileModal() {
+      document.getElementById('profileAlertsContainer').style.display = 'none';
+      document.getElementById('profCurrPwd').value = '';
+      document.getElementById('profNewPwd').value = '';
+      document.getElementById('profConfirmPwd').value = '';
+      openModal('profileModal');
+    }
+    
+    function submitProfileForm(e) {
+      e.preventDefault();
+      
+      const fullName = document.getElementById('profFullName').value.trim();
+      const email = document.getElementById('profEmail').value.trim();
+      const phone = document.getElementById('profPhone').value.trim();
+      const department = document.getElementById('profDept').value.trim();
+      const currentPassword = document.getElementById('profCurrPwd').value;
+      const newPassword = document.getElementById('profNewPwd').value;
+      const confirmPassword = document.getElementById('profConfirmPwd').value;
+      
+      const alertContainer = document.getElementById('profileAlertsContainer');
+      const alertText = document.getElementById('profileAlertText');
+      
+      if (newPassword && newPassword !== confirmPassword) {
+        alertText.textContent = "New passwords do not match!";
+        alertContainer.style.display = 'block';
+        return;
+      }
+      
+      fetch('/api/profile/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          full_name: fullName,
+          email: email,
+          phone: phone,
+          department: department,
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          return response.json().then(err => { throw new Error(err.error || "Profile update failed."); });
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (data.ok) {
+          location.reload();
+        }
+      })
+      .catch(err => {
+        alertText.textContent = err.message;
+        alertContainer.style.display = 'block';
+      });
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,532 @@
+{% extends 'layout.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner admin-banner">
+  <div class="welcome-text">
+    <h2>Central Command, {{ session.get('full_name') or session.get('username') }} 🛡️</h2>
+    <p>Monitor real-time system performance, manage users, audit technician workloads, assign tickets, and track student satisfaction rates.</p>
+  </div>
+  <div class="welcome-img-container">
+    <img src="/static/image/admin_hero.png" alt="Admin Hero">
+  </div>
+</div>
+
+<!-- Stats Row -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(99,102,241,.15)"><i class="fa-solid fa-list-check" style="color:var(--accent)"></i></div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total Complaints</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(245,158,11,.12)"><i class="fa-solid fa-clock" style="color:#f59e0b"></i></div>
+    <div class="stat-value" style="color:#f59e0b">{{ stats.pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(59,130,246,.12)"><i class="fa-solid fa-spinner" style="color:#3b82f6"></i></div>
+    <div class="stat-value" style="color:#3b82f6">{{ stats.progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(16,185,129,.12)"><i class="fa-solid fa-circle-check" style="color:#10b981"></i></div>
+    <div class="stat-value" style="color:#10b981">{{ stats.resolved }}</div>
+    <div class="stat-label">Resolved</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(239,68,68,.12)"><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444"></i></div>
+    <div class="stat-value" style="color:#ef4444">{{ stats.critical }}</div>
+    <div class="stat-label">Critical Pending</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" data-tabgroup="main" onclick="switchTab('main',0)">
+    <i class="fa-solid fa-file-lines"></i> Complaints
+  </button>
+  <button class="tab" data-tabgroup="main" onclick="switchTab('main',1)">
+    <i class="fa-solid fa-chart-pie"></i> Analytics
+  </button>
+  <button class="tab" data-tabgroup="main" onclick="switchTab('main',2)">
+    <i class="fa-solid fa-users"></i> User Management
+  </button>
+  <button class="tab" data-tabgroup="main" onclick="switchTab('main',3)">
+    <i class="fa-solid fa-scroll"></i> Audit Log
+  </button>
+  <a href="{{ url_for('export_pdf') }}" class="btn btn-primary btn-sm" style="margin-left:auto;align-self:center">
+    <i class="fa-solid fa-file-pdf"></i> Export PDF
+  </a>
+</div>
+
+<!-- Tab: Complaints -->
+<div class="tab-panel active" data-tabpanel="main">
+  <div class="card">
+    <div class="card-header">
+      <i class="fa-solid fa-table" style="color:var(--accent)"></i>
+      <h5>All Complaints</h5>
+      <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+        <form method="GET" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+          <div class="search-bar" style="width:190px">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" name="q" value="{{ q }}" placeholder="Search..." style="height:36px;font-size:.82rem">
+          </div>
+          <select name="status" style="width:140px;height:36px;font-size:.82rem">
+            <option value="">All Status</option>
+            <option {% if status_filter=='Pending' %}selected{% endif %}>Pending</option>
+            <option {% if status_filter=='In Progress' %}selected{% endif %}>In Progress</option>
+            <option {% if status_filter=='Solved' %}selected{% endif %}>Solved</option>
+            <option {% if status_filter=='Resolved' %}selected{% endif %}>Resolved</option>
+          </select>
+          <select name="priority" style="width:140px;height:36px;font-size:.82rem">
+            <option value="">All Priority</option>
+            <option {% if priority_filter=='Critical' %}selected{% endif %}>Critical</option>
+            <option {% if priority_filter=='High' %}selected{% endif %}>High</option>
+            <option {% if priority_filter=='Medium' %}selected{% endif %}>Medium</option>
+            <option {% if priority_filter=='Low' %}selected{% endif %}>Low</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-filter"></i> Filter</button>
+          {% if q or status_filter or priority_filter %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-ghost btn-sm">✕ Clear</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+    <div class="table-wrap">
+      {% if complaints %}
+      <table>
+        <thead><tr>
+          <th>#</th><th>Student</th><th>Category</th><th>Location</th>
+          <th>Priority</th><th>Status</th><th>SLA Status</th><th>Technician</th><th>Date</th><th>Assign / View</th>
+        </tr></thead>
+        <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td><span style="color:var(--muted)">#{{ c['id'] }}</span></td>
+          <td><i class="fa-solid fa-graduation-cap text-xs" style="color:var(--accent)"></i> {{ c['student_username'] }}</td>
+          <td><span style="font-weight:500">{{ c['category'] }}</span></td>
+          <td class="text-sm text-muted">{{ c['location'] or '—' }}</td>
+          <td>
+            <span class="p-badge p-{{ c['priority']|lower }}">
+              {{ '🔴' if c['priority']=='Critical' else ('🟡' if c['priority']=='High' else ('🔵' if c['priority']=='Medium' else '🟢')) }}
+              {{ c['priority'] }}
+            </span>
+          </td>
+          <td><span class="s-badge s-{{ c['status']|lower|replace(' ','-') }}">{{ c['status'] }}</span></td>
+          <td>
+            <span class="sla-badge sla-{{ c['sla_status'] }}" title="Created: {{ c['created_at'] }}">
+              {% if c['sla_status'] == 'breached' or c['sla_status'] == 'resolved_breached' %}
+                <i class="fa-solid fa-triangle-exclamation"></i>
+              {% elif c['sla_status'] == 'active' %}
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              {% elif c['sla_status'] == 'resolved_within' %}
+                <i class="fa-solid fa-circle-check"></i>
+              {% endif %}
+              {{ c['sla_display'] }}
+            </span>
+          </td>
+          <td class="text-sm text-muted">{{ c['technician_username'] or '—' }}</td>
+          <td class="text-xs text-muted">{{ c['created_at'][:10] }}</td>
+          <td>
+            <div style="display:flex;gap:.4rem;align-items:center">
+              <button class="btn btn-ghost btn-sm" onclick="adminViewComplaint({{ c['id'] }})">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+              <form method="POST" action="{{ url_for('assign_technician') }}" style="display:flex;gap:.3rem">
+                <input type="hidden" name="complaint_id" value="{{ c['id'] }}">
+                <select name="technician_id" style="width:140px;height:30px;font-size:.75rem;padding:0 .4rem">
+                  <option value="">Assign Tech</option>
+                  {% for t in techs %}
+                    <option value="{{ t['id'] }}" {% if c['technician_username']==t['username'] %}selected{% endif %}>
+                      {{ t['username'] }} (Load: {{ t['active_load'] }} | {% if t['avg_rating'] %}{{ "%.1f"|format(t['avg_rating']) }}⭐{% else %}N/A{% endif %})
+                    </option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-primary btn-sm" type="submit" title="Assign">
+                  <i class="fa-solid fa-user-check"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:3rem;text-align:center;color:var(--muted)">
+        <i class="fa-solid fa-inbox" style="font-size:3rem;opacity:.2;display:block;margin-bottom:.8rem"></i>
+        No complaints found
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Analytics -->
+<div class="tab-panel" data-tabpanel="main">
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title"><i class="fa-solid fa-chart-pie"></i> By Status</div>
+      <canvas id="statusChart" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="fa-solid fa-chart-bar"></i> By Category</div>
+      <canvas id="categoryChart" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="fa-solid fa-flag"></i> By Priority</div>
+      <canvas id="priorityChart" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title"><i class="fa-solid fa-chart-line"></i> Monthly Trend</div>
+      <canvas id="monthlyChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- Technician Performance Section -->
+  <div class="card" style="margin-top:1.5rem">
+    <div class="card-header">
+      <i class="fa-solid fa-users-gear" style="color:var(--accent)"></i>
+      <h5>Technician Workload & Performance Dashboard</h5>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Technician</th><th>Active Load</th><th>Resolved Tickets</th><th>SLA Met Rate</th><th>Average Rating</th>
+        </tr></thead>
+        <tbody>
+        {% for tp in tech_performance %}
+        <tr>
+          <td>
+            <i class="fa-solid fa-user-tie text-sm" style="color:var(--accent)"></i>
+            <span style="font-weight:600">{{ tp['full_name'] or tp['username'] }}</span>
+            <span class="text-xs text-muted" style="margin-left:.3rem">(@{{ tp['username'] }})</span>
+          </td>
+          <td>
+            {% if tp['active_count'] > 3 %}
+              <span class="p-badge p-high"><i class="fa-solid fa-triangle-exclamation"></i> Overloaded ({{ tp['active_count'] }} active)</span>
+            {% elif tp['active_count'] > 0 %}
+              <span class="p-badge p-medium">{{ tp['active_count'] }} active</span>
+            {% else %}
+              <span class="p-badge p-low">Available (0 active)</span>
+            {% endif %}
+          </td>
+          <td class="text-sm font-bold text-muted">{{ tp['resolved_count'] }} tickets</td>
+          <td>
+            {% if tp['resolved_count'] > 0 %}
+              {% set rate = (tp['met_sla_count'] / tp['resolved_count'] * 100)|int %}
+              <div style="display:flex;align-items:center;gap:.5rem">
+                <div style="background:var(--bg3);height:6px;width:100px;border-radius:10px;overflow:hidden">
+                  <div style="background:{% if rate >= 80 %}#10b981{% elif rate >= 50 %}#f59e0b{% else %}#ef4444{% endif %};height:100%;width:{{ rate }}%"></div>
+                </div>
+                <span class="text-xs font-bold">{{ rate }}%</span>
+              </div>
+            {% else %}
+              <span class="text-xs text-muted">N/A</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if tp['avg_rating'] %}
+              <div style="display:flex;align-items:center;gap:.3rem">
+                {% set full_stars = tp['avg_rating']|int %}
+                {% for i in range(full_stars) %}
+                  <i class="fa-solid fa-star" style="color:#f59e0b;font-size:.8rem"></i>
+                {% endfor %}
+                {% if tp['avg_rating'] - full_stars >= 0.5 %}
+                  <i class="fa-solid fa-star-half-stroke" style="color:#f59e0b;font-size:.8rem"></i>
+                {% endif %}
+                <span class="text-xs font-bold text-muted" style="margin-left:.3rem">({{ "%.1f"|format(tp['avg_rating']) }}/5)</span>
+              </div>
+            {% else %}
+              <span class="text-xs text-muted">No ratings yet</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: User Management -->
+<div class="tab-panel" data-tabpanel="main">
+  <div style="display:grid;grid-template-columns:1fr 2fr;gap:1.2rem">
+    <!-- Add User Form -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fa-solid fa-user-plus" style="color:#10b981"></i>
+        <h5>Add New User</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('add_user') }}">
+          <div class="form-group">
+            <label>Username *</label>
+            <input type="text" name="username" required placeholder="e.g. tech3">
+          </div>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" name="full_name" placeholder="Full name">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="user@college.edu">
+          </div>
+          <div class="form-group">
+            <label>Department</label>
+            <input type="text" name="department" placeholder="e.g. IT, Maintenance">
+          </div>
+          <div class="form-group">
+            <label>Role *</label>
+            <select name="role" required>
+              <option value="technician">Technician</option>
+              <option value="admin">Admin</option>
+              <option value="student">Student</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Password *</label>
+            <input type="password" name="password" required placeholder="Set password">
+          </div>
+          <button class="btn btn-primary w-full" style="justify-content:center">
+            <i class="fa-solid fa-user-plus"></i> Create User
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+      <div class="card-header">
+        <i class="fa-solid fa-users" style="color:var(--accent)"></i>
+        <h5>All Users ({{ all_users|length }})</h5>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Username</th><th>Full Name</th><th>Role</th><th>Department</th><th>Status</th><th>Action</th>
+          </tr></thead>
+          <tbody>
+          {% for u in all_users %}
+          <tr>
+            <td style="font-weight:500">{{ u['username'] }}</td>
+            <td class="text-sm text-muted">{{ u['full_name'] or '—' }}</td>
+            <td><span class="badge-role badge-{{ u['role'] }}">{{ u['role'] }}</span></td>
+            <td class="text-sm text-muted">{{ u['department'] or '—' }}</td>
+            <td>
+              {% if u['is_active'] %}
+                <span style="color:#10b981;font-size:.8rem"><i class="fa-solid fa-circle"></i> Active</span>
+              {% else %}
+                <span style="color:#ef4444;font-size:.8rem"><i class="fa-solid fa-circle"></i> Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u['role'] != 'admin' %}
+              <form method="POST" action="{{ url_for('toggle_user', uid=u['id']) }}">
+                <button class="btn btn-sm {% if u['is_active'] %}btn-danger{% else %}btn-ghost{% endif %}">
+                  {% if u['is_active'] %}<i class="fa-solid fa-ban"></i> Disable
+                  {% else %}<i class="fa-solid fa-check"></i> Enable{% endif %}
+                </button>
+              </form>
+              {% else %}
+                <span class="text-xs text-muted">Protected</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab: Audit Log -->
+<div class="tab-panel" data-tabpanel="main">
+  <div class="card">
+    <div class="card-header">
+      <i class="fa-solid fa-scroll" style="color:var(--accent)"></i>
+      <h5>System Audit Log</h5>
+      <span style="margin-left:auto;color:var(--muted);font-size:.82rem">Last 50 entries</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Details</th>
+        </tr></thead>
+        <tbody>
+        {% for log in audit_logs %}
+        <tr>
+          <td class="text-xs text-muted" style="white-space:nowrap">{{ log['created_at'][:16] }}</td>
+          <td><span style="font-weight:500">{{ log['username'] or 'System' }}</span></td>
+          <td>
+            <span style="padding:.2rem .6rem;border-radius:6px;font-size:.75rem;font-weight:600;
+              background:rgba(99,102,241,.12);color:var(--accent)">{{ log['action'] }}</span>
+          </td>
+          <td class="text-sm text-muted">{{ log['target_type'] or '—' }} {{ ('#'+log['target_id']|string) if log['target_id'] else '' }}</td>
+          <td class="text-sm text-muted">{{ log['details'] or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="adminDetailModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-file-lines" style="color:var(--accent)"></i> Complaint Details</h5>
+      <button class="modal-close" onclick="closeModal('adminDetailModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="adminDetailContent">Loading...</div>
+    <div style="padding:0 1.5rem 1.5rem">
+      <div style="font-weight:600;margin-bottom:.7rem;font-size:.9rem">
+        <i class="fa-solid fa-comments" style="color:var(--accent)"></i> Comments
+      </div>
+      <div id="adminCommentsList" style="margin-bottom:.8rem;max-height:200px;overflow-y:auto"></div>
+      <div style="display:flex;gap:.5rem">
+        <input type="text" id="adminCommentInput" placeholder="Add admin comment...">
+        <button class="btn btn-primary btn-sm" onclick="postAdminComment()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Tabs ── */
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('[data-tabgroup="main"]').forEach((t,i)=>{
+    t.addEventListener('click',()=>switchTab('main',i));
+  });
+  initCharts();
+});
+
+/* ── Charts ── */
+function initCharts(){
+  const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+  const grid = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(0,0,0,0.08)';
+  const text = isDark ? '#94a3b8' : '#64748b';
+  Chart.defaults.color = text;
+
+  // Status doughnut
+  const sd = {{ by_status | tojson }};
+  new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{
+      labels: sd.map(r=>r.status),
+      datasets:[{data: sd.map(r=>r.cnt),
+        backgroundColor:['#f59e0b','#3b82f6','#10b981','#6366f1','#94a3b8'],
+        borderWidth:0, hoverOffset:8}]
+    },
+    options:{plugins:{legend:{position:'bottom'}},cutout:'65%'}
+  });
+
+  // Category bar
+  const cd = {{ by_category | tojson }};
+  new Chart(document.getElementById('categoryChart'),{
+    type:'bar',
+    data:{
+      labels: cd.map(r=>r.category),
+      datasets:[{label:'Complaints',data:cd.map(r=>r.cnt),
+        backgroundColor:'rgba(99,102,241,0.7)',borderRadius:6,borderSkipped:false}]
+    },
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:grid}},x:{grid:{display:false}}}}
+  });
+
+  // Priority polar
+  const pd = {{ by_priority | tojson }};
+  const pColors = {'Low':'#10b981','Medium':'#3b82f6','High':'#f59e0b','Critical':'#ef4444'};
+  new Chart(document.getElementById('priorityChart'),{
+    type:'doughnut',
+    data:{
+      labels: pd.map(r=>r.priority),
+      datasets:[{data:pd.map(r=>r.cnt),
+        backgroundColor: pd.map(r=>pColors[r.priority]||'#94a3b8'),
+        borderWidth:0, hoverOffset:8}]
+    },
+    options:{plugins:{legend:{position:'bottom'}},cutout:'55%'}
+  });
+
+  // Monthly line
+  const md = {{ monthly | tojson }}.reverse();
+  new Chart(document.getElementById('monthlyChart'),{
+    type:'line',
+    data:{
+      labels: md.map(r=>r.month),
+      datasets:[{label:'Complaints',data:md.map(r=>r.cnt),
+        borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.12)',
+        tension:0.4,fill:true,pointBackgroundColor:'#6366f1',pointRadius:5}]
+    },
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:grid}},x:{grid:{display:false}}}}
+  });
+}
+
+/* ── Complaint Detail ── */
+let adminCid = null;
+function adminViewComplaint(id){
+  adminCid = id;
+  document.getElementById('adminDetailContent').innerHTML='<div style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+  openModal('adminDetailModal');
+  fetch('/complaint/'+id).then(r=>r.json()).then(d=>{
+    const attach = d.attachment ? `<a href="/static/uploads/${d.attachment}" target="_blank" style="color:var(--accent)">${d.attachment}</a>` : 'None';
+    
+    let feedbackHTML = '';
+    if (d.rating) {
+      let starsHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        starsHTML += `<i class="fa-solid fa-star" style="color:${i <= d.rating ? '#f59e0b' : 'var(--muted)'};margin-right:2px"></i>`;
+      }
+      feedbackHTML = `
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px;margin-bottom:.7rem">
+          <div class="text-xs text-muted mb-1">STUDENT FEEDBACK & RATING</div>
+          <div>${starsHTML}</div>
+          <div style="font-style:italic;margin-top:.3rem;color:var(--text)">"${d.feedback || 'No comments left.'}"</div>
+        </div>
+      `;
+    }
+    
+    document.getElementById('adminDetailContent').innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem;margin-bottom:1rem">
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">COMPLAINT ID</div><strong>#${d.id}</strong></div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">CATEGORY</div>${d.category}</div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">PRIORITY</div><span class="p-badge p-${d.priority.toLowerCase()}">${d.priority}</span></div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">STATUS</div><span class="s-badge s-${d.status.toLowerCase().replace(' ','-')}">${d.status}</span></div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">STUDENT</div>${d.student_username||'N/A'}</div>
+        <div style="background:var(--bg3);padding:.8rem;border-radius:8px"><div class="text-xs text-muted mb-1">TECHNICIAN</div>${d.technician_username||'Unassigned'}</div>
+      </div>
+      <div style="background:var(--bg3);padding:.8rem;border-radius:8px;margin-bottom:.7rem">
+        <div class="text-xs text-muted mb-1">DESCRIPTION</div>
+        <div style="white-space:pre-wrap">${d.description||'N/A'}</div>
+      </div>
+      <div style="background:var(--bg3);padding:.8rem;border-radius:8px;margin-bottom:.7rem">
+        <div class="text-xs text-muted mb-1">LOCATION</div>${d.location||'N/A'}
+      </div>
+      ${feedbackHTML}
+      <div style="margin-top:.7rem;font-size:.8rem;color:var(--muted)">
+        <strong>Attachment:</strong> ${attach} &nbsp;
+        <strong>Submitted:</strong> ${d.created_at.substring(0,10)} &nbsp;
+        ${d.resolved_at?'<strong>Resolved:</strong> '+d.resolved_at.substring(0,10):''}
+      </div>`;
+    adminLoadComments(id);
+  });
+}
+function adminLoadComments(id){
+  fetch('/complaint/'+id+'/comments').then(r=>r.json()).then(data=>{
+    const el=document.getElementById('adminCommentsList');
+    el.innerHTML=data.length?data.map(c=>`<div class="comment"><div class="comment-meta"><span class="font-bold">${c.username}</span><span class="comment-role">${c.role}</span><span>${c.created_at.substring(0,16)}</span></div><div>${c.message}</div></div>`).join(''):'<p class="text-xs text-muted">No comments yet.</p>';
+    el.scrollTop=el.scrollHeight;
+  });
+}
+function postAdminComment(){
+  const inp=document.getElementById('adminCommentInput');
+  const msg=inp.value.trim();
+  if(!msg||!adminCid) return;
+  fetch('/complaint/'+adminCid+'/comment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})})
+    .then(r=>r.json()).then(d=>{if(d.ok){inp.value='';adminLoadComments(adminCid);}});
+}
+document.getElementById('adminCommentInput').addEventListener('keydown',e=>{if(e.key==='Enter')postAdminComment()});
+</script>
+{% endblock %}

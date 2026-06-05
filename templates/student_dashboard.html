@@ -1,0 +1,451 @@
+{% extends 'layout.html' %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div class="welcome-text">
+    <h2>Welcome back, {{ session.get('full_name') or session.get('username') }}! 👋</h2>
+    <p>Track your complaints in real-time, communicate with assigned technicians, and rate resolutions to help us improve campus services.</p>
+  </div>
+  <div class="welcome-img-container">
+    <img src="/static/image/student_hero.png" alt="Student Support Hero">
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(99,102,241,.15)"><i class="fa-solid fa-list-check" style="color:var(--accent)"></i></div>
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total Complaints</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(245,158,11,.12)"><i class="fa-solid fa-clock" style="color:#f59e0b"></i></div>
+    <div class="stat-value" style="color:#f59e0b">{{ stats.pending }}</div>
+    <div class="stat-label">Pending</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(59,130,246,.12)"><i class="fa-solid fa-spinner" style="color:#3b82f6"></i></div>
+    <div class="stat-value" style="color:#3b82f6">{{ stats.progress }}</div>
+    <div class="stat-label">In Progress</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background:rgba(16,185,129,.12)"><i class="fa-solid fa-circle-check" style="color:#10b981"></i></div>
+    <div class="stat-value" style="color:#10b981">{{ stats.resolved }}</div>
+    <div class="stat-label">Resolved</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem">
+  <!-- Submit Form -->
+  <div class="card">
+    <div class="card-header">
+      <i class="fa-solid fa-plus-circle" style="color:var(--accent)"></i>
+      <h5>Submit New Complaint</h5>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('submit_complaint') }}" enctype="multipart/form-data">
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category" required>
+            <option value="">-- Select Category --</option>
+            <option>Hostel</option><option>Classroom</option><option>Lab</option>
+            <option>Library</option><option>Cafeteria</option><option>Sports Facility</option>
+            <option>Electrical</option><option>Plumbing</option><option>Network/Internet</option><option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority Level</label>
+          <select name="priority" required>
+            <option value="Low">🟢 Low – Minor issue</option>
+            <option value="Medium" selected>🔵 Medium – Needs attention</option>
+            <option value="High">🟡 High – Urgent</option>
+            <option value="Critical">🔴 Critical – Emergency</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Location / Room No.</label>
+          <input type="text" name="location" placeholder="e.g. Block-A Room 201">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="3" placeholder="Describe the issue in detail..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Attachment (optional)</label>
+          <input type="file" name="attachment" accept=".png,.jpg,.jpeg,.gif,.pdf,.doc,.docx" style="padding:.5rem">
+        </div>
+        <button class="btn btn-primary w-full" style="justify-content:center">
+          <i class="fa-solid fa-paper-plane"></i> Submit Complaint
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="card">
+    <div class="card-header">
+      <i class="fa-solid fa-bell" style="color:#f59e0b"></i>
+      <h5>Notifications</h5>
+      {% if notifications %}<span style="margin-left:auto;background:rgba(239,68,68,.15);color:#ef4444;
+        border:1px solid rgba(239,68,68,.3);padding:.1rem .5rem;border-radius:20px;font-size:.75rem">
+        {{ notifications|selectattr('confirmed','equalto',0)|list|length }} new</span>{% endif %}
+    </div>
+    <div class="card-body" style="padding:0">
+      {% if notifications %}
+        {% for n in notifications %}
+        <div style="padding:.9rem 1.2rem;border-bottom:1px solid var(--border);
+          {% if n['confirmed']==0 %}background:rgba(99,102,241,.04){% endif %}">
+          <div style="font-size:.87rem;margin-bottom:.3rem">{{ n['message'] }}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="text-xs text-muted">{{ n['created_at'][:16] }}</span>
+            {% if n['confirmed']==0 %}
+              <form method="POST" action="{{ url_for('confirm_notification', noti_id=n['id']) }}">
+                <button class="btn btn-sm" style="background:rgba(16,185,129,.12);color:#10b981;
+                  border:1px solid rgba(16,185,129,.3)">
+                  <i class="fa-solid fa-check"></i> Confirm
+                </button>
+              </form>
+            {% else %}
+              <span class="text-xs" style="color:#10b981"><i class="fa-solid fa-circle-check"></i> Confirmed</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="padding:2rem;text-align:center;color:var(--muted)">
+          <i class="fa-solid fa-bell-slash" style="font-size:2rem;opacity:.3;margin-bottom:.5rem;display:block"></i>
+          No notifications yet
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Complaints Table -->
+<div class="card" style="margin-top:1.2rem">
+  <div class="card-header">
+    <i class="fa-solid fa-file-lines" style="color:var(--accent)"></i>
+    <h5>My Complaints</h5>
+    <div style="margin-left:auto;display:flex;gap:.6rem;align-items:center">
+      <form method="GET" style="display:flex;gap:.5rem">
+        <div class="search-bar" style="width:200px">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" name="q" value="{{ q }}" placeholder="Search..." style="height:36px;font-size:.82rem">
+        </div>
+        <select name="status" style="width:140px;height:36px;font-size:.82rem">
+          <option value="">All Status</option>
+          <option {% if status_filter=='Pending' %}selected{% endif %}>Pending</option>
+          <option {% if status_filter=='In Progress' %}selected{% endif %}>In Progress</option>
+          <option {% if status_filter=='Solved' %}selected{% endif %}>Solved</option>
+          <option {% if status_filter=='Resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit"><i class="fa-solid fa-filter"></i></button>
+        {% if q or status_filter %}<a href="{{ url_for('student_dashboard') }}" class="btn btn-ghost btn-sm">✕ Clear</a>{% endif %}
+      </form>
+    </div>
+  </div>
+  <div class="table-wrap">
+    {% if complaints %}
+    <table>
+      <thead><tr>
+        <th>#</th><th>Category</th><th>Location</th><th>Priority</th>
+        <th>Status</th><th>SLA Status</th><th>Technician</th><th>Date</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for c in complaints %}
+      <tr>
+        <td><span style="color:var(--muted)">#{{ c['id'] }}</span></td>
+        <td><span style="font-weight:500">{{ c['category'] }}</span></td>
+        <td class="text-muted">{{ c['location'] or '—' }}</td>
+        <td>
+          <span class="p-badge p-{{ c['priority']|lower }}">
+            {{ '🔴' if c['priority']=='Critical' else ('🟡' if c['priority']=='High' else ('🔵' if c['priority']=='Medium' else '🟢')) }}
+            {{ c['priority'] }}
+          </span>
+        </td>
+        <td>
+          <span class="s-badge s-{{ c['status']|lower|replace(' ','-') }}">{{ c['status'] }}</span>
+        </td>
+        <td>
+          <span class="sla-badge sla-{{ c['sla_status'] }}" title="Created: {{ c['created_at'] }}">
+            {% if c['sla_status'] == 'breached' or c['sla_status'] == 'resolved_breached' %}
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            {% elif c['sla_status'] == 'active' %}
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            {% elif c['sla_status'] == 'resolved_within' %}
+              <i class="fa-solid fa-circle-check"></i>
+            {% endif %}
+            {{ c['sla_display'] }}
+          </span>
+        </td>
+        <td class="text-muted">{{ c['technician_username'] or 'Unassigned' }}</td>
+        <td class="text-xs text-muted">{{ c['created_at'][:10] }}</td>
+        <td>
+          <div style="display:flex;gap:.4rem;align-items:center">
+            <button class="btn btn-ghost btn-sm" onclick="viewComplaint({{ c['id'] }})">
+              <i class="fa-solid fa-eye"></i> View
+            </button>
+            {% if c['status'] == 'Solved' %}
+              <button class="btn btn-sm" style="background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.3)" onclick="openRateModal({{ c['id'] }})">
+                <i class="fa-solid fa-star"></i> Close & Rate
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="openReopenModal({{ c['id'] }})">
+                <i class="fa-solid fa-arrows-rotate"></i> Reopen
+              </button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:3rem;text-align:center;color:var(--muted)">
+      <i class="fa-solid fa-inbox" style="font-size:3rem;opacity:.2;display:block;margin-bottom:.8rem"></i>
+      No complaints found
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-file-lines" style="color:var(--accent)"></i> Complaint Detail</h5>
+      <button class="modal-close" onclick="closeModal('detailModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="modalContent">
+      <div style="text-align:center;padding:2rem;color:var(--muted)">Loading...</div>
+    </div>
+    <!-- Comments -->
+    <div style="padding:0 1.5rem 1.5rem">
+      <div style="font-weight:600;margin-bottom:.7rem;font-size:.9rem">
+        <i class="fa-solid fa-comments" style="color:var(--accent)"></i> Comments
+      </div>
+      <div id="commentsList" style="margin-bottom:.8rem;max-height:200px;overflow-y:auto"></div>
+      <div style="display:flex;gap:.5rem">
+        <input type="text" id="commentInput" placeholder="Add a comment..." style="flex:1">
+        <button class="btn btn-primary btn-sm" onclick="postComment()">
+          <i class="fa-solid fa-paper-plane"></i> Send
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rate / Close Modal -->
+<div class="modal-overlay" id="rateModal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-star" style="color:#f59e0b"></i> Rate Resolution</h5>
+      <button class="modal-close" onclick="closeModal('rateModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="rateForm" onsubmit="submitRateForm(event)">
+        <input type="hidden" id="rateComplaintId">
+        <div class="form-group" style="text-align:center;margin-bottom:1.5rem">
+          <label style="font-size:.9rem;margin-bottom:.8rem">How would you rate the resolution?</label>
+          <div style="display:flex;justify-content:center;gap:.6rem;font-size:2rem;color:var(--muted)">
+            <i class="fa-regular fa-star star-btn" data-value="1" onclick="setStarRating(1)" style="cursor:pointer;transition:color .15s"></i>
+            <i class="fa-regular fa-star star-btn" data-value="2" onclick="setStarRating(2)" style="cursor:pointer;transition:color .15s"></i>
+            <i class="fa-regular fa-star star-btn" data-value="3" onclick="setStarRating(3)" style="cursor:pointer;transition:color .15s"></i>
+            <i class="fa-regular fa-star star-btn" data-value="4" onclick="setStarRating(4)" style="cursor:pointer;transition:color .15s"></i>
+            <i class="fa-regular fa-star star-btn" data-value="5" onclick="setStarRating(5)" style="cursor:pointer;transition:color .15s"></i>
+          </div>
+          <input type="hidden" id="ratingValue" required>
+        </div>
+        <div class="form-group">
+          <label>Comments / Feedback</label>
+          <textarea id="rateFeedback" rows="3" placeholder="Write your feedback here (optional)..." style="font-size:.9rem"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;background:linear-gradient(135deg,#10b981,#059669)">
+          <i class="fa-solid fa-circle-check"></i> Submit & Close Ticket
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reopen Modal -->
+<div class="modal-overlay" id="reopenModal">
+  <div class="modal-box" style="max-width:440px">
+    <div class="modal-header">
+      <h5><i class="fa-solid fa-circle-exclamation" style="color:var(--danger)"></i> Reopen Complaint</h5>
+      <button class="modal-close" onclick="closeModal('reopenModal')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="reopenForm" onsubmit="submitReopenForm(event)">
+        <input type="hidden" id="reopenComplaintId">
+        <div class="form-group">
+          <label>Reason for Reopening *</label>
+          <textarea id="reopenReason" rows="4" required placeholder="Explain why the issue is not solved yet..." style="font-size:.9rem"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="justify-content:center;background:linear-gradient(135deg,var(--danger),#dc2626)">
+          <i class="fa-solid fa-arrows-rotate"></i> Reopen Complaint
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentCid = null;
+function viewComplaint(id){
+  currentCid = id;
+  document.getElementById('modalContent').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--muted)"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>';
+  document.getElementById('commentsList').innerHTML = '';
+  openModal('detailModal');
+  fetch('/complaint/'+id).then(r=>r.json()).then(d=>{
+    const attach = d.attachment ? `<div><strong>Attachment:</strong> <a href="/static/uploads/${d.attachment}" target="_blank" style="color:var(--accent)">${d.attachment}</a></div>` : '';
+    const resolved = d.resolved_at ? `<div><strong>Resolved:</strong> ${d.resolved_at}</div>` : '';
+    let feedbackHTML = '';
+    if (d.rating) {
+      let starsHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        starsHTML += `<i class="fa-solid fa-star" style="color:${i <= d.rating ? '#f59e0b' : 'var(--muted)'};margin-right:2px"></i>`;
+      }
+      feedbackHTML = `
+        <div style="background:var(--bg3);padding:1rem;border-radius:10px;margin-top:.7rem">
+          <div class="text-xs text-muted mb-1">STUDENT FEEDBACK</div>
+          <div>${starsHTML}</div>
+          <div style="font-style:italic;margin-top:.3rem;color:var(--text)">"${d.feedback || 'No comments left.'}"</div>
+        </div>
+      `;
+    }
+    document.getElementById('modalContent').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+        <div style="background:var(--bg3);padding:1rem;border-radius:10px">
+          <div class="text-xs text-muted mb-1">COMPLAINT ID</div><div class="font-bold">#${d.id}</div>
+        </div>
+        <div style="background:var(--bg3);padding:1rem;border-radius:10px">
+          <div class="text-xs text-muted mb-1">STATUS</div>
+          <span class="s-badge s-${d.status.toLowerCase().replace(' ','-')}">${d.status}</span>
+        </div>
+        <div style="background:var(--bg3);padding:1rem;border-radius:10px">
+          <div class="text-xs text-muted mb-1">CATEGORY</div><div>${d.category}</div>
+        </div>
+        <div style="background:var(--bg3);padding:1rem;border-radius:10px">
+          <div class="text-xs text-muted mb-1">PRIORITY</div>
+          <span class="p-badge p-${d.priority.toLowerCase()}">${d.priority}</span>
+        </div>
+      </div>
+      <div style="background:var(--bg3);padding:1rem;border-radius:10px;margin-bottom:.7rem">
+        <div class="text-xs text-muted mb-1">LOCATION</div><div>${d.location||'N/A'}</div>
+      </div>
+      <div style="background:var(--bg3);padding:1rem;border-radius:10px;margin-bottom:.7rem">
+        <div class="text-xs text-muted mb-1">DESCRIPTION</div><div style="white-space:pre-wrap">${d.description||'N/A'}</div>
+      </div>
+      <div style="display:flex;gap:.7rem;font-size:.82rem;color:var(--muted)">
+        <span><strong>Technician:</strong> ${d.technician_username||'Unassigned'}</span>
+        <span><strong>Submitted:</strong> ${d.created_at.substring(0,10)}</span>
+      </div>
+      ${resolved}${attach}${feedbackHTML}`;
+    loadComments(id);
+  });
+}
+function loadComments(id){
+  fetch('/complaint/'+id+'/comments').then(r=>r.json()).then(data=>{
+    const el = document.getElementById('commentsList');
+    if(!data.length){ el.innerHTML='<p class="text-xs text-muted">No comments yet.</p>'; return; }
+    el.innerHTML = data.map(c=>`
+      <div class="comment">
+        <div class="comment-meta">
+          <span class="font-bold">${c.username}</span>
+          <span class="comment-role">${c.role}</span>
+          <span>${c.created_at.substring(0,16)}</span>
+        </div>
+        <div>${c.message}</div>
+      </div>`).join('');
+    el.scrollTop = el.scrollHeight;
+  });
+}
+function postComment(){
+  const inp = document.getElementById('commentInput');
+  const msg = inp.value.trim();
+  if(!msg||!currentCid) return;
+  fetch('/complaint/'+currentCid+'/comment',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({message:msg})
+  }).then(r=>r.json()).then(d=>{
+    if(d.ok){ inp.value=''; loadComments(currentCid); }
+  });
+}
+document.getElementById('commentInput').addEventListener('keydown',e=>{if(e.key==='Enter')postComment()});
+
+// Star Rating Selection
+let currentRating = 0;
+function setStarRating(val) {
+  currentRating = val;
+  document.getElementById('ratingValue').value = val;
+  const stars = document.querySelectorAll('.star-btn');
+  stars.forEach((star, index) => {
+    if (index < val) {
+      star.className = 'fa-solid fa-star star-btn';
+      star.style.color = '#f59e0b';
+    } else {
+      star.className = 'fa-regular fa-star star-btn';
+      star.style.color = 'var(--muted)';
+    }
+  });
+}
+
+function openRateModal(id) {
+  document.getElementById('rateComplaintId').value = id;
+  setStarRating(0);
+  document.getElementById('rateFeedback').value = '';
+  openModal('rateModal');
+}
+
+function submitRateForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('rateComplaintId').value;
+  const rating = document.getElementById('ratingValue').value;
+  const feedback = document.getElementById('rateFeedback').value.trim();
+  
+  if (!rating || rating === "0") {
+    alert("Please select a rating!");
+    return;
+  }
+  
+  fetch(`/complaint/${id}/resolve`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({rating: parseInt(rating), feedback: feedback})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      location.reload();
+    }
+  });
+}
+
+function openReopenModal(id) {
+  document.getElementById('reopenComplaintId').value = id;
+  document.getElementById('reopenReason').value = '';
+  openModal('reopenModal');
+}
+
+function submitReopenForm(e) {
+  e.preventDefault();
+  const id = document.getElementById('reopenComplaintId').value;
+  const reason = document.getElementById('reopenReason').value.trim();
+  
+  if (!reason) return;
+  
+  fetch(`/complaint/${id}/reopen`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({reason: reason})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) {
+      location.reload();
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends 'layout.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<style>
+  .login-wrap{
+    min-height:calc(100vh - 80px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: url('/static/image/login_background.png') no-repeat center center/cover;
+    position: relative;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%); /* full-width break out of container */
+  }
+  .login-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 0;
+  }
+  .login-card{
+    width:100%;
+    max-width:440px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius:24px;
+    padding:2.5rem;
+    backdrop-filter:blur(25px);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+    z-index: 1;
+  }
+  .login-logo{text-align:center;margin-bottom:2rem}
+  .login-logo .icon-wrap{width:72px;height:72px;border-radius:20px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;
+    font-size:1.8rem;color:#fff;box-shadow:0 8px 24px rgba(99,102,241,.4)}
+  .login-logo h1{font-size:1.5rem;font-weight:800;margin-bottom:.3rem}
+  .login-logo p{color:var(--muted);font-size:.87rem}
+  .divider{text-align:center;color:var(--muted);font-size:.8rem;margin:1.5rem 0;position:relative}
+  .divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border)}
+  .divider::before{left:0}.divider::after{right:0}
+  .quick-logins{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1.5rem}
+  .quick-btn{padding:.5rem;border-radius:8px;border:1px solid var(--border);background:var(--bg3);
+             color:var(--muted);font-size:.72rem;font-weight:500;cursor:pointer;text-align:center;transition:all .2s}
+  .quick-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(99,102,241,.08)}
+  .register-link{text-align:center;margin-top:1.2rem;font-size:.85rem;color:var(--muted)}
+  .register-link a{color:var(--accent);font-weight:600;text-decoration:none}
+  .register-link a:hover{text-decoration:underline}
+  .input-icon-wrap{position:relative}
+  .input-icon-wrap i{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted)}
+  .input-icon-wrap input{padding-left:2.5rem}
+  .password-toggle{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);
+                   cursor:pointer;color:var(--muted);transition:color .2s}
+  .password-toggle:hover{color:var(--accent)}
+</style>
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon-wrap"><i class="fa-solid fa-shield-halved"></i></div>
+      <h1>Welcome Back</h1>
+      <p>Sign in to your account to continue</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+      <div class="form-group">
+        <label>Username / Registration No.</label>
+        <div class="input-icon-wrap">
+          <i class="fa-solid fa-user"></i>
+          <input type="text" name="username" id="loginUsername" required placeholder="Enter username">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-icon-wrap">
+          <i class="fa-solid fa-lock"></i>
+          <input type="password" name="password" id="loginPassword" required placeholder="Enter password">
+          <span class="password-toggle" onclick="togglePwd()"><i class="fa-solid fa-eye" id="eyeIcon"></i></span>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-full" style="justify-content:center;padding:.8rem">
+        <i class="fa-solid fa-right-to-bracket"></i> Sign In
+      </button>
+    </form>
+
+    <div class="divider">Quick Login (Demo)</div>
+    <div class="quick-logins">
+      <button class="quick-btn" onclick="fillLogin('admin','admin123')">
+        <i class="fa-solid fa-user-shield"></i><br>Admin
+      </button>
+      <button class="quick-btn" onclick="fillLogin('tech1','tech123')">
+        <i class="fa-solid fa-screwdriver-wrench"></i><br>Technician
+      </button>
+      <button class="quick-btn" onclick="fillLogin('student','demo123')">
+        <i class="fa-solid fa-graduation-cap"></i><br>Student
+      </button>
+    </div>
+
+    <div class="register-link">
+      Don't have an account? <a href="{{ url_for('register') }}">Register here</a>
+    </div>
+  </div>
+</div>
+<script>
+  function fillLogin(u,p){
+    document.getElementById('loginUsername').value=u;
+    document.getElementById('loginPassword').value=p;
+  }
+  function togglePwd(){
+    const inp=document.getElementById('loginPassword');
+    const icon=document.getElementById('eyeIcon');
+    inp.type=inp.type==='password'?'text':'password';
+    icon.className=inp.type==='password'?'fa-solid fa-eye':'fa-solid fa-eye-slash';
+  }
+</script>
+{% endblock %}
