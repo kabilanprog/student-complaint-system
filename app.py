@@ -1,6 +1,6 @@
 from flask import (Flask, render_template, request, redirect, url_for,
                    session, flash, g, jsonify, send_file)
-import sqlite3, os, datetime, io
+import sqlite3, os, datetime, io, shutil
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from functools import wraps
@@ -11,9 +11,23 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 
 app = Flask(__name__)
 app.secret_key = os.urandom(24)
-DATABASE  = os.path.join(os.path.dirname(__file__), "database.db")
-UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "static", "uploads")
-ALLOWED_EXTENSIONS = {'png','jpg','jpeg','gif','pdf','doc','docx'}
+
+ORIGINAL_DB = os.path.join(os.path.dirname(__file__), "database.db")
+if os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'):
+    DATABASE = "/tmp/database.db"
+    if not os.path.exists(DATABASE):
+        try:
+            if os.path.exists(ORIGINAL_DB):
+                shutil.copy2(ORIGINAL_DB, DATABASE)
+        except Exception:
+            pass
+else:
+    DATABASE = ORIGINAL_DB
+if os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'):
+    UPLOAD_FOLDER = "/tmp/uploads"
+else:
+    UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "static", "uploads")
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # ─── DB helpers ───────────────────────────────────────────────────────────────
